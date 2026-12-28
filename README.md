@@ -115,11 +115,14 @@ flowchart TB
 
 ## Sensor
 
-<img align="right" src="media/sensor-test.gif" width="240" alt="Moving the sensor by hand with live readings on the board">
-
 The board uses I2C to communicate with the motion sensor over only two wires. I divide the 50 MHz clock down to 400 kHz and split each bit into four phases, which are: set the data, raise the clock, read the data, lower the clock. With those four phases, the 400 kHz clock turns into a 100 kHz I2C clock.
 
 The lines are open-drain, so the design either pulls the lines low or lets them go. This way, the sensor can use the same data line to reply without both sides trying to drive it at once and interfering.
+
+<p align="center">
+  <img src="media/i2c.gif" width="820" alt="One byte being sent over I2C. The clock and data lines are drawn bit by bit, then the sensor pulls the data line low to acknowledge.">
+</p>
+<p align="center"><b>One byte going out over I2C. Yellow is the board talking, green is the sensor replying.</b></p>
 
 ### Hardest bug
 
@@ -127,9 +130,10 @@ The hardest bug we encountered was with the wires, and the hardest part of fixin
 
 We decided to use our backup sensor to test it out, but this time, the sensor wouldn't power on. So we swapped out all the wires for new ones and magically, the program worked perfectly as intended, and we could read the sensor output right there on the hex displays of the board.
 
-*Right: tilting the sensor by hand and watching the readings change on the board.*
-
-<br clear="both">
+<p align="center">
+  <img src="media/sensor-test.gif" width="300" alt="Moving the sensor by hand with live readings on the board">
+</p>
+<p align="center"><b>Tilting the sensor by hand and watching the readings change on the board.</b></p>
 
 <details>
 <summary><b>Simulation:</b> I2C bytes</summary>
@@ -156,6 +160,11 @@ The controller checks the sensor's ID (`68`) to make sure it is really there, wa
 Raw readings are messy and jitter constantly with an accelerometer at our price range, plus nobody can hold a controller perfectly level. At reset, the current reading is saved as "flat" and is subtracted from every later reading. A running average is kept, and on each frame, the average is moved a quarter of the way to the new reading, which smooths out any jitter.
 
 Tilts under about 3.5° are ignored so that the ship does not drift and it is easier to control. Larger tilts give faster steering speeds.
+
+<p align="center">
+  <img src="media/tilt-filter.gif" width="820" alt="A controller tilting left and right. A graph shows the jittery raw reading and the smoothed line, and the ship moves with the steering value.">
+</p>
+<p align="center"><b>The jittery raw reading gets smoothed out, then turned into a steering speed. Example readings, slowed down 3x.</b></p>
 
 <details>
 <summary><b>Simulation:</b> tilt to steering</summary>
@@ -189,6 +198,11 @@ I drew the art in Aseprite and stored it in memory on the chip.
 ### Memory delay
 
 Image memory outputs the pixel colour one clock cycle after you request it, so each colour arrived when the renderer was already on the next pixel. On the screen the effect was small, but definitely noticeable, as everything was shifted. I fixed it by delaying the pixel's position and write by one clock so they line up correctly with the pixel colour output from the ROM.
+
+<p align="center">
+  <img src="media/memory-delay.gif" width="820" alt="The same asteroid drawn twice, pixel by pixel. Without the delay it lands one pixel to the right. With the delay it lands in the right place.">
+</p>
+<p align="center"><b>The same asteroid drawn without and with the one clock delay.</b></p>
 
 <details>
 <summary><b>Simulation:</b> memory delay</summary>
