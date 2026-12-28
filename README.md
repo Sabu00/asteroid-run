@@ -119,6 +119,48 @@ The board uses I2C to communicate with the motion sensor over only two wires. I 
 
 The lines are open-drain, so the design either pulls the lines low or lets them go. This way, the sensor can use the same data line to reply without both sides trying to drive it at once and interfering.
 
+**Sending one byte, step by step** (click each one)
+
+<details open>
+<summary><b>1. Start</b></summary>
+<br>
+
+<img src="media/i2c-start.png" width="560" alt="SDA drops while SCL is still high">
+
+SDA drops while SCL is still high. That tells the sensor a message is coming.
+
+</details>
+
+<details>
+<summary><b>2. Send one bit</b></summary>
+<br>
+
+<img src="media/i2c-bit.png" width="560" alt="One bit split into set, raise, read and lower">
+
+Set the data, raise the clock, read it (yellow dot), lower the clock.
+
+</details>
+
+<details>
+<summary><b>3. Repeat for all 8 bits</b></summary>
+<br>
+
+<img src="media/i2c-byte.png" width="560" alt="Eight bits, 11010000, sent one after another">
+
+Same four phases for every bit. This byte is `D0`, which is how the board calls the sensor.
+
+</details>
+
+<details>
+<summary><b>4. Wait for the reply</b></summary>
+<br>
+
+<img src="media/i2c-ack.png" width="560" alt="SDA is held low by the sensor during the ninth bit">
+
+The board lets go of SDA and the sensor pulls it low to say it got the byte. This is the part that never came back in our bug.
+
+</details>
+
 ![Simulation of the I2C controller sending and reading bytes](waveforms/i2c_byte.png)
 
 **Simulation, I2C bytes:** One byte is written, two are read back, then one more is written with nothing replying, to make sure a missing acknowledgement gets caught.
@@ -143,6 +185,11 @@ We tried our backup sensor, but that one wouldn't even power on. So we swapped o
 Raw readings are messy and jitter constantly with an accelerometer at our price range, plus nobody can hold a controller perfectly level. At reset, the current reading is saved as "flat" and is subtracted from every later reading. I also keep a running average that moves a quarter of the way to the new reading each frame, which smooths out the jitter.
 
 Tilts under about 3.5° are ignored so the ship doesn't drift and is easier to control. Larger tilts give faster steering speeds.
+
+<p align="center">
+  <img src="media/tilt-filter.gif" width="820" alt="A controller tilting left and right. A graph shows the jittery raw reading and the smoothed line, and the ship moves with the steering value.">
+</p>
+<p align="center"><b>The jittery raw reading gets smoothed out, then turned into a steering speed. Example readings, slowed down 3x.</b></p>
 
 ![Simulation of the tilt filter](waveforms/tilt_filter.png)
 
@@ -210,3 +257,5 @@ Image memory outputs the pixel colour one clock cycle after you request it, so e
 <p align="center">
   <img src="media/game-over.jpg" width="460" alt="Game over screen with a score of 1051">
 </p>
+
+<p align="center"><sub>Explainer GIFs and I2C step drawings made with the help of Claude. The pixel art, photos, clips and waveforms are ours.</sub></p>
