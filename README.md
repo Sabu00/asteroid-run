@@ -32,7 +32,7 @@
   </tr>
 </table>
 
-Asteroid Run was our final project for our digital systems class (ECE241) at the University of Toronto, built in a team of two. We wanted to make a project that worked with real hardware, so we decided to go with a tilt-controlled game using an MPU-6050 accelerometer. It started initially as a racing game, but as we started developing the sprites, we thought a space racer had much better visual appeal.
+Asteroid Run was the final project for our digital systems class (ECE241) at the University of Toronto, built in a team of two. We wanted to work with real hardware, so we went with a tilt-controlled game using an MPU-6050 accelerometer. It started as a racing game, but once we began making the sprites, we thought a space racer had much better visual appeal.
 
 <table align="center">
   <tr>
@@ -63,7 +63,7 @@ Asteroid Run was our final project for our digital systems class (ECE241) at the
 
 The controller is cut from foam board with an MPU-6050 motion sensor in the middle. Four wires come out the back and connect to the DE1-SoC's GPIO header: power, ground, clock (SCL), and data (SDA).
 
-One thing that was tricky was making sure the wires remained in full contact with the pins throughout the whole playthrough of the game. The wires were cheap ones bought off Amazon, so getting them to stay in place was a tedious task, but with enough finicking we got a consistent setup that didn't need constant restarts.
+One tricky part was keeping the wires in full contact with the pins for a whole playthrough. The wires were cheap ones bought off Amazon, so getting them to stay in place was a tedious task, but with enough finicking we got a consistent setup that didn't need constant restarts.
 
 <details>
 <summary><b>Controls</b></summary>
@@ -115,7 +115,7 @@ flowchart TB
 
 ## Sensor
 
-The board uses I2C to communicate with the motion sensor over only two wires. I divide the 50 MHz clock down to 400 kHz and split each bit into four phases, which are: set the data, raise the clock, read the data, lower the clock. With those four phases, the 400 kHz clock turns into a 100 kHz I2C clock.
+The board uses I2C to communicate with the motion sensor over only two wires. I divide the 50 MHz clock down to 400 kHz and split each bit into four phases: set the data, raise the clock, read the data, lower the clock. With those four phases, the 400 kHz clock turns into a 100 kHz I2C clock.
 
 The lines are open-drain, so the design either pulls the lines low or lets them go. This way, the sensor can use the same data line to reply without both sides trying to drive it at once and interfering.
 
@@ -126,9 +126,9 @@ The lines are open-drain, so the design either pulls the lines low or lets them 
 
 ### Hardest bug
 
-The hardest bug we encountered was with the wires, and the hardest part of fixing it was realizing it was a problem with the wires and not with our code. When first running the I2C controller, the acknowledgement bit from the sensor would never come back. Initially we thought it was a problem with the startup sequence we wrote for the accelerometer, but after thorough re-reading, we could not find any issues.
+The hardest bug we ran into was the wires, and the hardest part of fixing it was realizing the problem wasn't our code. When we first ran the I2C controller, the acknowledgement bit from the sensor would never come back. Initially we thought it was a problem with the startup sequence we wrote for the accelerometer, but after re-reading it carefully, we couldn't find any issues.
 
-We decided to use our backup sensor to test it out, but this time, the sensor wouldn't power on. So we swapped out all the wires for new ones and magically, the program worked perfectly as intended, and we could read the sensor output right there on the hex displays of the board.
+We tried our backup sensor, but that one wouldn't even power on. So we swapped out all the wires for new ones and, magically, everything worked perfectly and we could read the sensor output right there on the hex displays of the board.
 
 <p align="center">
   <img src="media/sensor-test.gif" width="300" alt="Moving the sensor by hand with live readings on the board">
@@ -157,9 +157,9 @@ The controller checks the sensor's ID (`68`) to make sure it is really there, wa
 
 ## Tilt Filter
 
-Raw readings are messy and jitter constantly with an accelerometer at our price range, plus nobody can hold a controller perfectly level. At reset, the current reading is saved as "flat" and is subtracted from every later reading. A running average is kept, and on each frame, the average is moved a quarter of the way to the new reading, which smooths out any jitter.
+Raw readings are messy and jitter constantly with an accelerometer at our price range, plus nobody can hold a controller perfectly level. At reset, the current reading is saved as "flat" and is subtracted from every later reading. I also keep a running average that moves a quarter of the way to the new reading each frame, which smooths out the jitter.
 
-Tilts under about 3.5° are ignored so that the ship does not drift and it is easier to control. Larger tilts give faster steering speeds.
+Tilts under about 3.5° are ignored so the ship doesn't drift and is easier to control. Larger tilts give faster steering speeds.
 
 <p align="center">
   <img src="media/tilt-filter.gif" width="820" alt="A controller tilting left and right. A graph shows the jittery raw reading and the smoothed line, and the ship moves with the steering value.">
@@ -185,7 +185,7 @@ As the tilt gets bigger, the steering goes from 0 up to 3. It then comes back do
 
 The game draws at 160×120 in 12-bit colour. At one pixel per clock, all 19,200 pixels take about 0.38 ms at 50 MHz.
 
-For every pixel, each layer gives its colour or a transparent colour. The renderer assigns the first colour that isn't transparent based on the object hierarchy. It goes ship first, then asteroids, black hole, asteroid belts, then background.
+For every pixel, each layer gives its colour or a transparent colour. The renderer uses the first colour that isn't transparent, going in order: ship, then asteroids, black hole, asteroid belts, then background.
 
 ### Sprites
 
@@ -197,7 +197,7 @@ I drew the art in Aseprite and stored it in memory on the chip.
 
 ### Memory delay
 
-Image memory outputs the pixel colour one clock cycle after you request it, so each colour arrived when the renderer was already on the next pixel. On the screen the effect was small, but definitely noticeable, as everything was shifted. I fixed it by delaying the pixel's position and write by one clock so they line up correctly with the pixel colour output from the ROM.
+Image memory outputs the pixel colour one clock cycle after you request it, so each colour arrived when the renderer was already on the next pixel. The effect on screen was small but definitely noticeable, since everything was shifted. I fixed it by delaying the pixel's position and write signal by one clock so they line up with the colour coming out of the ROM.
 
 <p align="center">
   <img src="media/memory-delay.gif" width="820" alt="The same asteroid drawn twice, pixel by pixel. Without the delay it lands one pixel to the right. With the delay it lands in the right place.">
