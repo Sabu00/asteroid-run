@@ -227,8 +227,8 @@ This is from back when it was still a racing game. It draws three tiny test fram
 
 | Who | What |
 |---|---|
-| **Me** | I2C FSM, tilt filter, ship steering, boost meter, black hole, asteroids, difficulty levels, pixel art, and the renderer |
-| **My partner** | I2C controller, collision detection, game states, on-screen score, and physical controller |
+| **Me** | I2C byte controller, tilt filter, ship steering, boost meter, black hole, asteroids, difficulty levels, pixel art, and the renderer |
+| **My partner** | Sensor controller, collision detection, game states, on-screen score, and physical controller |
 | **Both of us** | Integration and testing for our own parts |
 | **From the course** | VGA adapter |
 
