@@ -119,10 +119,13 @@ The board uses I2C to communicate with the motion sensor over only two wires. I 
 
 The lines are open-drain, so the design either pulls the lines low or lets them go. This way, the sensor can use the same data line to reply without both sides trying to drive it at once and interfering.
 
-<p align="center">
-  <img src="media/i2c.gif" width="820" alt="One byte being sent over I2C. The clock and data lines are drawn bit by bit, then the sensor pulls the data line low to acknowledge.">
-</p>
-<p align="center"><b>One byte going out over I2C. Yellow is the board talking, green is the sensor replying.</b></p>
+![Simulation of the I2C controller sending and reading bytes](waveforms/i2c_byte.png)
+
+**Simulation, I2C bytes:** One byte is written, two are read back, then one more is written with nothing replying, to make sure a missing acknowledgement gets caught.
+
+![Simulation of the full sensor start-up and read loop](waveforms/mpu_ctrl.png)
+
+**Simulation, sensor startup:** The controller checks the sensor's ID (`68`) to make sure it is really there, wakes it up, then keeps reading the X tilt over and over.
 
 ### Hardest bug
 
@@ -135,46 +138,15 @@ We tried our backup sensor, but that one wouldn't even power on. So we swapped o
 </p>
 <p align="center"><b>Tilting the sensor by hand and watching the readings change on the board.</b></p>
 
-<details>
-<summary><b>Simulation:</b> I2C bytes</summary>
-<br>
-
-![Simulation of the I2C controller sending and reading bytes](waveforms/i2c_byte.png)
-
-One byte is written, two are read back, then one more is written with nothing replying, to make sure a missing acknowledgement gets caught.
-
-</details>
-
-<details>
-<summary><b>Simulation:</b> sensor startup</summary>
-<br>
-
-![Simulation of the full sensor start-up and read loop](waveforms/mpu_ctrl.png)
-
-The controller checks the sensor's ID (`68`) to make sure it is really there, wakes it up, then keeps reading the X tilt over and over.
-
-</details>
-
 ## Tilt Filter
 
 Raw readings are messy and jitter constantly with an accelerometer at our price range, plus nobody can hold a controller perfectly level. At reset, the current reading is saved as "flat" and is subtracted from every later reading. I also keep a running average that moves a quarter of the way to the new reading each frame, which smooths out the jitter.
 
 Tilts under about 3.5° are ignored so the ship doesn't drift and is easier to control. Larger tilts give faster steering speeds.
 
-<p align="center">
-  <img src="media/tilt-filter.gif" width="820" alt="A controller tilting left and right. A graph shows the jittery raw reading and the smoothed line, and the ship moves with the steering value.">
-</p>
-<p align="center"><b>The jittery raw reading gets smoothed out, then turned into a steering speed. Example readings, slowed down 3x.</b></p>
-
-<details>
-<summary><b>Simulation:</b> tilt to steering</summary>
-<br>
-
 ![Simulation of the tilt filter](waveforms/tilt_filter.png)
 
-As the tilt gets bigger, the steering goes from 0 up to 3. It then comes back down and goes to -3 for the other direction.
-
-</details>
+**Simulation, tilt to steering:** As the tilt gets bigger, the steering goes from 0 up to 3. It then comes back down and goes to -3 for the other direction.
 
 ## Renderer
 
@@ -199,30 +171,9 @@ I drew the art in Aseprite and stored it in memory on the chip.
 
 Image memory outputs the pixel colour one clock cycle after you request it, so each colour arrived when the renderer was already on the next pixel. The effect on screen was small but definitely noticeable, since everything was shifted. I fixed it by delaying the pixel's position and write signal by one clock so they line up with the colour coming out of the ROM.
 
-<p align="center">
-  <img src="media/memory-delay.gif" width="820" alt="The same asteroid drawn twice, pixel by pixel. Without the delay it lands one pixel to the right. With the delay it lands in the right place.">
-</p>
-<p align="center"><b>The same asteroid drawn without and with the one clock delay.</b></p>
-
-<details>
-<summary><b>Simulation:</b> memory delay</summary>
-<br>
-
 ![Simulation showing the memory's one-clock delay](waveforms/rom_delay.png)
 
-The colour (`q`) comes out one clock after its `address`, so it lines up with the delayed copy (`address_d`) instead.
-
-</details>
-
-<details>
-<summary><b>Simulation:</b> early renderer</summary>
-<br>
-
-![Simulation of the early renderer drawing three frames](waveforms/renderer.png)
-
-This is from back when it was still a racing game. It draws three tiny test frames, and when the car moves partway through one, it waits for the next frame to show it.
-
-</details>
+**Simulation, memory delay:** The colour (`q`) comes out one clock after its `address`, so it lines up with the delayed copy (`address_d`) instead.
 
 ## Progress
 
@@ -236,6 +187,10 @@ This is from back when it was still a racing game. It draws three tiny test fram
     <td align="center"><b>After:</b> the final game</td>
   </tr>
 </table>
+
+![Simulation of the early renderer drawing three frames](waveforms/renderer.png)
+
+**Simulation, early renderer:** This is from back when it was still a racing game. It draws three tiny test frames, and when the car moves partway through one, it waits for the next frame to show it.
 
 ## Credits
 
