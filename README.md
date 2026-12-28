@@ -250,7 +250,7 @@ This is from back when it was still a racing game. It draws three tiny test fram
 
 - Simulating each part first with testbenches and ModelSim made problems on the board much less frequent, and easier to find when they did appear.
 - Timing is super important, and a small misalignment is enough to break the whole picture.
-- Next time I would make sure to work with more reliable hardware.
+- Next time I would buy better wires and test the hardware on its own first, so we don't spend time looking for a bug in code that already works.
 
 <p align="center">
   <img src="media/game-over.jpg" width="460" alt="Game over screen with a score of 1051">
