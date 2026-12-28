@@ -12,12 +12,13 @@
 </p>
 
 <p align="center">
-  <a href="#the-hardware">Hardware</a> ·
-  <a href="#how-it-fits-together">Design</a> ·
-  <a href="#reading-the-sensor">Sensor</a> ·
-  <a href="#turning-tilt-into-steering">Steering</a> ·
-  <a href="#drawing-the-game">Graphics</a> ·
-  <a href="#who-did-what">Credits</a>
+  <a href="#hardware">Hardware</a> ·
+  <a href="#block-diagram">Block Diagram</a> ·
+  <a href="#sensor">Sensor</a> ·
+  <a href="#tilt-filter">Tilt Filter</a> ·
+  <a href="#renderer">Renderer</a> ·
+  <a href="#progress">Progress</a> ·
+  <a href="#credits">Credits</a>
 </p>
 
 <table align="center">
@@ -26,12 +27,12 @@
     <td align="center"><img src="media/full-demo.gif" width="270" alt="The game running on the FPGA board, with the score and boost meter on the board"></td>
   </tr>
   <tr>
-    <td align="center"><b>A full run</b></td>
-    <td align="center"><b>Live on the board</b></td>
+    <td align="center"><b>A full run, from start to crash</b></td>
+    <td align="center"><b>Running on the DE1-SoC</b></td>
   </tr>
 </table>
 
-> ✍️ **WRITE HERE (1-2 sentences):** Why you chose this project. Mention it was the ECE241 final project at U of T, done in a team of two.
+Asteroid Run was our final project for our digital systems class (ECE241) at the University of Toronto, built in a team of two. We wanted to make a project that worked with real hardware, so we decided to go with a tilt-controlled game using an MPU-6050 accelerometer. It started initially as a racing game, but as we started developing the sprites, we thought a space racer had much better visual appeal.
 
 <table align="center">
   <tr>
@@ -43,9 +44,9 @@
 </table>
 
 > [!NOTE]
-> This was a course project, so the source code is private. This page shows how it works instead.
+> This was a course project and the source code is private.
 
-## The hardware
+## Hardware
 
 <table align="center">
   <tr>
@@ -54,13 +55,15 @@
     <td align="center"><img src="media/gpio-wiring.jpg" height="280" alt="Sensor wires on the GPIO header"></td>
   </tr>
   <tr>
-    <td align="center"><b>Controller</b></td>
-    <td align="center"><b>Sensor and board</b></td>
-    <td align="center"><b>Wiring</b></td>
+    <td align="center"><b>Our foam board controller</b></td>
+    <td align="center"><b>MPU-6050 hooked up to the board</b></td>
+    <td align="center"><b>The four wires on the GPIO header</b></td>
   </tr>
 </table>
 
-> ✍️ **WRITE HERE:** How you made the controller and connected the sensor.
+The controller is cut from foam board with an MPU-6050 motion sensor in the middle. Four wires come out the back and connect to the DE1-SoC's GPIO header: power, ground, clock (SCL), and data (SDA).
+
+One thing that was tricky was making sure the wires remained in full contact with the pins throughout the whole playthrough of the game. The wires were cheap ones bought off Amazon, so getting them to stay in place was a tedious task, but with enough finicking we got a consistent setup that didn't need constant restarts.
 
 <details>
 <summary><b>Controls</b></summary>
@@ -74,11 +77,11 @@
 | <kbd>SW0</kbd> up, then <kbd>KEY2</kbd> / <kbd>KEY3</kbd> | Steer right / left with buttons instead |
 | <kbd>SW9</kbd> | Reset (hold the controller flat) |
 
-The board's number display shows the score, and its LEDs show the boost meter.
+The score shows up on the board's hex displays, and the LEDs show how much boost is left.
 
 </details>
 
-## How it fits together
+## Block Diagram
 
 ```mermaid
 flowchart TB
@@ -110,85 +113,104 @@ flowchart TB
 
 <p align="center"><sub>🟡 Inputs &nbsp; 🔵 Logic &nbsp; 🔴 Outputs</sub></p>
 
-## Reading the sensor
+## Sensor
 
 <img align="right" src="media/sensor-test.gif" width="240" alt="Moving the sensor by hand with live readings on the board">
 
-> ✍️ **WRITE HERE:** How your I2C controller sends and reads one byte: the clock divider, the 4 phases per bit, and why the lines are open-drain.
+The board uses I2C to communicate with the motion sensor over only two wires. I divide the 50 MHz clock down to 400 kHz and split each bit into four phases, which are: set the data, raise the clock, read the data, lower the clock. With those four phases, the 400 kHz clock turns into a 100 kHz I2C clock.
 
-> ✍️ **WRITE HERE:** The hardest bug you hit here and how you found it.
+The lines are open-drain, so the design either pulls the lines low or lets them go. This way, the sensor can use the same data line to reply without both sides trying to drive it at once and interfering.
 
-*Right: testing with the real sensor.*
+### Hardest bug
+
+The hardest bug we encountered was with the wires, and the hardest part of fixing it was realizing it was a problem with the wires and not with our code. When first running the I2C controller, the acknowledgement bit from the sensor would never come back. Initially we thought it was a problem with the startup sequence we wrote for the accelerometer, but after thorough re-reading, we could not find any issues.
+
+We decided to use our backup sensor to test it out, but this time, the sensor wouldn't power on. So we swapped out all the wires for new ones and magically, the program worked perfectly as intended, and we could read the sensor output right there on the hex displays of the board.
+
+*Right: tilting the sensor by hand and watching the readings change on the board.*
 
 <br clear="both">
 
 <details>
-<summary><b>Simulation:</b> sending and reading bytes over I2C</summary>
+<summary><b>Simulation:</b> I2C bytes</summary>
 <br>
 
 ![Simulation of the I2C controller sending and reading bytes](waveforms/i2c_byte.png)
 
-One write, two reads, then a write that gets no reply.
+One byte is written, two are read back, then one more is written with nothing replying, to make sure a missing acknowledgement gets caught.
 
 </details>
 
 <details>
-<summary><b>Simulation:</b> starting the sensor and reading tilt</summary>
+<summary><b>Simulation:</b> sensor startup</summary>
 <br>
 
 ![Simulation of the full sensor start-up and read loop](waveforms/mpu_ctrl.png)
 
-Checks the sensor's ID (`68`), wakes it up, then keeps reading the X tilt.
+The controller checks the sensor's ID (`68`) to make sure it is really there, wakes it up, then keeps reading the X tilt over and over.
 
 </details>
 
-## Turning tilt into steering
+## Tilt Filter
 
-> ✍️ **WRITE HERE:** Why raw readings weren't good enough, and how calibration, averaging and the dead zone fix that.
+Raw readings are messy and jitter constantly with an accelerometer at our price range, plus nobody can hold a controller perfectly level. At reset, the current reading is saved as "flat" and is subtracted from every later reading. A running average is kept, and on each frame, the average is moved a quarter of the way to the new reading, which smooths out any jitter.
+
+Tilts under about 3.5° are ignored so that the ship does not drift and it is easier to control. Larger tilts give faster steering speeds.
 
 <details>
-<summary><b>Simulation:</b> tilt readings becoming steering</summary>
+<summary><b>Simulation:</b> tilt to steering</summary>
 <br>
 
 ![Simulation of the tilt filter](waveforms/tilt_filter.png)
 
-The steering value steps from 0 up to 3, back down, then to -3 as the tilt changes.
+As the tilt gets bigger, the steering goes from 0 up to 3. It then comes back down and goes to -3 for the other direction.
 
 </details>
 
-## Drawing the game
+## Renderer
 
 <p align="center">
-  <img src="media/sprites.png" width="420" alt="Game sprites: the ship, two asteroids and a black hole">
+  <img src="media/render-layers.gif" width="820" alt="A game frame splitting into five layers: ship, asteroids, black hole, asteroid belts and background. A line goes down through one pixel and stops at the first layer that is not transparent.">
 </p>
+<p align="center"><b>One frame pulled apart into its five layers. The first one with a colour is what you see.</b></p>
 
 The game draws at 160×120 in 12-bit colour. At one pixel per clock, all 19,200 pixels take about 0.38 ms at 50 MHz.
 
-> ✍️ **WRITE HERE:** How the renderer picks which layer wins for each pixel, and how you made the art.
+For every pixel, each layer gives its colour or a transparent colour. The renderer assigns the first colour that isn't transparent based on the object hierarchy. It goes ship first, then asteroids, black hole, asteroid belts, then background.
 
-> ✍️ **WRITE HERE:** What went wrong on screen because image memory answers late, and how you fixed it.
+### Sprites
+
+I drew the art in Aseprite and stored it in memory on the chip.
+
+<p align="center">
+  <img src="media/sprites.gif" width="820" alt="Animated game sprites: the ship, the ship boosting, a big asteroid, a small asteroid and a spinning black hole">
+</p>
+
+### Memory delay
+
+Image memory outputs the pixel colour one clock cycle after you request it, so each colour arrived when the renderer was already on the next pixel. On the screen the effect was small, but definitely noticeable, as everything was shifted. I fixed it by delaying the pixel's position and write by one clock so they line up correctly with the pixel colour output from the ROM.
 
 <details>
-<summary><b>Simulation:</b> the image memory delay</summary>
+<summary><b>Simulation:</b> memory delay</summary>
 <br>
 
 ![Simulation showing the memory's one-clock delay](waveforms/rom_delay.png)
 
-Image memory answers late, so the pixel position has to be delayed to match.
+The colour (`q`) comes out one clock after its `address`, so it lines up with the delayed copy (`address_d`) instead.
 
 </details>
 
 <details>
-<summary><b>Simulation:</b> the early renderer</summary>
+<summary><b>Simulation:</b> early renderer</summary>
 <br>
 
 ![Simulation of the early renderer drawing three frames](waveforms/renderer.png)
 
-The early renderer drawing three small test frames.
+This is from back when it was still a racing game. It draws three tiny test frames, and when the car moves partway through one, it waits for the next frame to show it.
 
 </details>
 
-## From first version to final
+## Progress
 
 <table align="center">
   <tr>
@@ -196,18 +218,25 @@ The early renderer drawing three small test frames.
     <td align="center"><img src="media/gameplay.jpg" height="380" alt="Final game with the ship, asteroids and planets"></td>
   </tr>
   <tr>
-    <td align="center"><b>Before:</b> a red block on a road</td>
-    <td align="center"><b>After:</b> Asteroid Run</td>
+    <td align="center"><b>Before:</b> a red block on a road, steered by the sensor</td>
+    <td align="center"><b>After:</b> the final game</td>
   </tr>
 </table>
 
-## Who did what
+## Credits
 
-> ✍️ **WRITE HERE:** Your parts and your partner's parts. Ask before using their name. The VGA adapter came from the course, so say that too.
+| Who | What |
+|---|---|
+| **Me** | I2C FSM, tilt filter, ship steering, boost meter, black hole, asteroids, difficulty levels, pixel art, and the renderer |
+| **My partner** | I2C controller, collision detection, game states, on-screen score, and physical controller |
+| **Both of us** | Integration and testing for our own parts |
+| **From the course** | VGA adapter |
 
-## What I learned
+## Takeaways
 
-> ✍️ **WRITE HERE:** Two or three things, and what you'd do differently.
+- Simulating each part first with testbenches and ModelSim made problems on the board much less frequent, and easier to find when they did appear.
+- Timing is super important, and a small misalignment is enough to break the whole picture.
+- Next time I would make sure to work with more reliable hardware.
 
 <p align="center">
   <img src="media/game-over.jpg" width="460" alt="Game over screen with a score of 1051">
