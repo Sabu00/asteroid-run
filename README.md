@@ -119,7 +119,7 @@ The board uses I2C to communicate with the motion sensor over only two wires. I 
 
 The lines are open-drain, so the design either pulls the lines low or lets them go. This way, the sensor can use the same data line to reply without both sides trying to drive it at once and interfering.
 
-**Sending one byte, step by step** (click each one)
+**Sending one byte**
 
 <details open>
 <summary><b>1. Start</b></summary>
@@ -127,37 +127,29 @@ The lines are open-drain, so the design either pulls the lines low or lets them 
 
 <img src="media/i2c-start.png" width="560" alt="SDA drops while SCL is still high">
 
-SDA drops while SCL is still high. That tells the sensor a message is coming.
-
 </details>
 
 <details>
-<summary><b>2. Send one bit</b></summary>
+<summary><b>2. Send a bit</b></summary>
 <br>
 
 <img src="media/i2c-bit.png" width="560" alt="One bit split into set, raise, read and lower">
 
-Set the data, raise the clock, read it (yellow dot), lower the clock.
-
 </details>
 
 <details>
-<summary><b>3. Repeat for all 8 bits</b></summary>
+<summary><b>3. Repeat 8 times</b></summary>
 <br>
 
 <img src="media/i2c-byte.png" width="560" alt="Eight bits, 11010000, sent one after another">
 
-Same four phases for every bit. This byte is `D0`, which is how the board calls the sensor.
-
 </details>
 
 <details>
-<summary><b>4. Wait for the reply</b></summary>
+<summary><b>4. Sensor replies</b></summary>
 <br>
 
 <img src="media/i2c-ack.png" width="560" alt="SDA is held low by the sensor during the ninth bit">
-
-The board lets go of SDA and the sensor pulls it low to say it got the byte. This is the part that never came back in our bug.
 
 </details>
 
