@@ -5,10 +5,10 @@
 <h3 align="center">A tilt-controlled space game built entirely in hardware</h3>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Verilog-2b3a67?style=for-the-badge" alt="Verilog">
-  <img src="https://img.shields.io/badge/FPGA-Intel_DE1--SoC-b5304a?style=for-the-badge" alt="FPGA: Intel DE1-SoC">
-  <img src="https://img.shields.io/badge/Sensor-MPU--6050-d99a2b?style=for-the-badge" alt="Sensor: MPU-6050">
-  <img src="https://img.shields.io/badge/Tested_in-ModelSim-6b4a86?style=for-the-badge" alt="Tested in ModelSim">
+  <img src="media/badges/verilog.svg" alt="Verilog">
+  <img src="media/badges/fpga.svg" alt="FPGA: Intel DE1-SoC">
+  <img src="media/badges/sensor.svg" alt="Sensor: MPU-6050">
+  <img src="media/badges/modelsim.svg" alt="Tested in ModelSim">
 </p>
 
 <p align="center">
