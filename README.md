@@ -2,7 +2,7 @@
   <img src="media/banner.png" width="100%" alt="Asteroid Run title art: a rocket, asteroids and a black hole in pixel art">
 </p>
 
-<h3 align="center">A tilt-controlled space game built entirely in hardware</h3>
+<h3 align="center">A tilt-controlled space game</h3>
 
 <p align="center">
   <img src="media/badges/verilog.svg" alt="Verilog">
