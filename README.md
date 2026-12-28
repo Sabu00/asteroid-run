@@ -204,26 +204,6 @@ Image memory outputs the pixel colour one clock cycle after you request it, so e
 </p>
 <p align="center"><b>The same asteroid drawn without and with the one clock delay.</b></p>
 
-<details>
-<summary><b>Simulation:</b> memory delay</summary>
-<br>
-
-![Simulation showing the memory's one-clock delay](waveforms/rom_delay.png)
-
-The colour (`q`) comes out one clock after its `address`, so it lines up with the delayed copy (`address_d`) instead.
-
-</details>
-
-<details>
-<summary><b>Simulation:</b> early renderer</summary>
-<br>
-
-![Simulation of the early renderer drawing three frames](waveforms/renderer.png)
-
-This is from back when it was still a racing game. It draws three tiny test frames, and when the car moves partway through one, it waits for the next frame to show it.
-
-</details>
-
 ## Progress
 
 <table align="center">
