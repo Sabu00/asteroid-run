@@ -82,14 +82,14 @@ The board's number display shows the score, and its LEDs show the boost meter.
 
 ```mermaid
 flowchart TB
-  S[MPU-6050 sensor] <-->|I2C| B[I2C byte controller]
+  S[MPU-6050 sensor] <--> L1([I2C]) <--> B[I2C byte controller]
   B <--> M[Sensor controller]
-  M -->|X acceleration| F[Tilt filter]
-  F -->|steer -3 to 3| P[Ship position]
+  M --- L2([X acceleration]) --> F[Tilt filter]
+  F --- L3([steer -3 to 3]) --> P[Ship position]
   K[Boost button] --> BM[Boost meter]
   P --> R[Renderer]
   BM --> R
-  R -->|black hole pull| P
+  R --- L4([black hole pull]) --> P
   R --> C[Collision check]
   C --> G[Game state]
   R --> X[Screen select]
@@ -103,7 +103,9 @@ flowchart TB
   classDef output fill:#b5304a,stroke:#f0a0ae,color:#ffffff
   class S,K input
   class B,M,F,P,BM,R,C,G,X,SC logic
+  classDef tag fill:#57606a,stroke:#57606a,color:#ffffff
   class V,H output
+  class L1,L2,L3,L4 tag
 ```
 
 <p align="center"><sub>🟡 Inputs &nbsp; 🔵 Logic &nbsp; 🔴 Outputs</sub></p>
